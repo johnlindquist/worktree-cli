@@ -86,6 +86,7 @@ export async function removeWorktreeHandler(
         }
 
         // Remove the worktree
+        let gitRemoved = false;
         try {
             await withSpinner(
                 `Removing worktree: ${targetPath}`,
@@ -94,6 +95,7 @@ export async function removeWorktreeHandler(
                 },
                 "Git worktree metadata removed."
             );
+            gitRemoved = true;
         } catch (removeError: any) {
             if (removeError.stderr?.includes("modified or untracked files") && !options.force) {
                 console.log(chalk.yellow("Worktree contains modified or untracked files."));
@@ -106,22 +108,33 @@ export async function removeWorktreeHandler(
                         },
                         "Git worktree metadata force removed."
                     );
+                    gitRemoved = true;
                 } else {
                     console.log(chalk.yellow("Removal cancelled."));
                     process.exit(0);
                 }
             } else {
-                throw removeError;
+                // For other errors, log but don't fail yet
+                console.log(chalk.yellow(`Git worktree remove encountered an issue: ${removeError.message || removeError.stderr || removeError}`));
+                console.log(chalk.yellow("Falling back to manual directory cleanup..."));
             }
         }
 
-        // Also remove the physical directory if it still exists
+        // Always attempt to clean up the physical directory if it still exists
         try {
             await stat(targetPath);
-            await rm(targetPath, { recursive: true, force: true });
-            console.log(chalk.green(`Deleted folder ${targetPath}`));
+            await withSpinner(
+                `Cleaning up directory: ${targetPath}`,
+                async () => {
+                    await rm(targetPath, { recursive: true, force: true });
+                },
+                `Deleted folder ${targetPath}`
+            );
         } catch {
             // Directory doesn't exist, which is fine
+            if (gitRemoved) {
+                console.log(chalk.gray(`Directory ${targetPath} already removed by git.`));
+            }
         }
 
         console.log(chalk.green("Worktree removed successfully!"));
