@@ -129,12 +129,12 @@ wt open ./path/to/worktree # Open by path
 wt cd [pathOrBranch]
 ```
 
-Prints the worktree path to stdout for use with shell `cd`. All UI output goes to stderr so stdout stays clean.
+Opens a new shell session inside the selected worktree directory. Type `exit` or press `ctrl+d` to return to your previous directory.
 
 Example:
 ```bash
-wt cd                     # Interactive selection, prints path
-wt cd feature/login       # Print path for branch
+wt cd                     # Interactive selection, opens shell in worktree
+wt cd feature/login       # Open shell in branch's worktree
 ```
 
 ### List worktrees

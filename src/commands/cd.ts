@@ -75,8 +75,14 @@ export async function cdWorktreeHandler(pathOrBranch: string = "") {
             process.exit(1);
         }
 
-        // Output only the path to stdout for shell integration
-        process.stdout.write(targetPath + "\n");
+        // Spawn a subshell in the target directory so cd works without shell config
+        const shell = process.env.SHELL || "/bin/sh";
+        process.stderr.write(chalk.green(`Entering ${targetPath}`) + "\n");
+        process.stderr.write(chalk.dim(`(exit or ctrl+d to return)`) + "\n");
+        await execa(shell, [], {
+            cwd: targetPath,
+            stdio: "inherit",
+        });
     } catch (error) {
         if (error instanceof Error) {
             process.stderr.write(chalk.red("Failed to resolve worktree: ") + error.message + "\n");

@@ -10,6 +10,7 @@ import { configHandler } from "./commands/config.js";
 import { prWorktreeHandler } from "./commands/pr.js";
 import { openWorktreeHandler } from "./commands/open.js";
 import { extractWorktreeHandler } from "./commands/extract.js";
+import { cdWorktreeHandler } from "./commands/cd.js";
 const program = new Command();
 program
     .name("wt")
@@ -75,6 +76,11 @@ program
     .option("-e, --editor <editor>", "Editor to use for opening the worktree (overrides default editor)")
     .description("Open an existing worktree in the editor.")
     .action(openWorktreeHandler);
+program
+    .command("cd")
+    .argument("[pathOrBranch]", "Path to worktree or branch name")
+    .description("Print worktree path for shell cd. Usage: cd $(wt cd)")
+    .action(cdWorktreeHandler);
 program
     .command("extract")
     .argument("[branchName]", "Name of the branch to extract (defaults to current branch)")

@@ -17,7 +17,7 @@ export async function openWorktreeHandler(pathOrBranch = "", options) {
                 excludeMain: false,
             });
             if (!selected || Array.isArray(selected)) {
-                console.log(chalk.yellow("No worktree selected."));
+                process.stderr.write(chalk.yellow("No worktree selected.") + "\n");
                 process.exit(0);
             }
             targetWorktree = selected;
@@ -75,31 +75,30 @@ export async function openWorktreeHandler(pathOrBranch = "", options) {
             console.error(chalk.yellow("The worktree may have been removed. Run 'git worktree prune' to clean up."));
             process.exit(1);
         }
-        // Display worktree info
-        if (targetWorktree.branch) {
-            console.log(chalk.blue(`Opening worktree for branch "${targetWorktree.branch}"...`));
-        }
-        else if (targetWorktree.detached) {
-            console.log(chalk.blue(`Opening detached worktree at ${targetWorktree.head.substring(0, 7)}...`));
-        }
-        else {
-            console.log(chalk.blue(`Opening worktree at ${targetPath}...`));
-        }
-        // Show status indicators
-        if (targetWorktree.locked) {
-            console.log(chalk.yellow(`Note: This worktree is locked${targetWorktree.lockReason ? `: ${targetWorktree.lockReason}` : ''}`));
-        }
-        if (targetWorktree.prunable) {
-            console.log(chalk.yellow(`Warning: This worktree is marked as prunable${targetWorktree.pruneReason ? `: ${targetWorktree.pruneReason}` : ''}`));
-        }
         // Open in the specified editor (or use configured default)
         const configuredEditor = getDefaultEditor();
         const editorCommand = options.editor || configuredEditor;
         if (shouldSkipEditor(editorCommand)) {
-            console.log(chalk.gray(`Editor set to 'none', skipping editor open.`));
-            console.log(chalk.green(`Worktree path: ${targetPath}`));
+            process.stdout.write(targetPath + "\n");
         }
         else {
+            // Display worktree info
+            if (targetWorktree.branch) {
+                console.log(chalk.blue(`Opening worktree for branch "${targetWorktree.branch}"...`));
+            }
+            else if (targetWorktree.detached) {
+                console.log(chalk.blue(`Opening detached worktree at ${targetWorktree.head.substring(0, 7)}...`));
+            }
+            else {
+                console.log(chalk.blue(`Opening worktree at ${targetPath}...`));
+            }
+            // Show status indicators
+            if (targetWorktree.locked) {
+                console.log(chalk.yellow(`Note: This worktree is locked${targetWorktree.lockReason ? `: ${targetWorktree.lockReason}` : ''}`));
+            }
+            if (targetWorktree.prunable) {
+                console.log(chalk.yellow(`Warning: This worktree is marked as prunable${targetWorktree.pruneReason ? `: ${targetWorktree.pruneReason}` : ''}`));
+            }
             console.log(chalk.blue(`Opening ${targetPath} in ${editorCommand}...`));
             try {
                 await execa(editorCommand, [targetPath], { stdio: "inherit" });
