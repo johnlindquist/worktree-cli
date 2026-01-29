@@ -83,23 +83,6 @@ export async function openWorktreeHandler(
             process.exit(1);
         }
 
-        // Display worktree info
-        if (targetWorktree.branch) {
-            console.log(chalk.blue(`Opening worktree for branch "${targetWorktree.branch}"...`));
-        } else if (targetWorktree.detached) {
-            console.log(chalk.blue(`Opening detached worktree at ${targetWorktree.head.substring(0, 7)}...`));
-        } else {
-            console.log(chalk.blue(`Opening worktree at ${targetPath}...`));
-        }
-
-        // Show status indicators
-        if (targetWorktree.locked) {
-            console.log(chalk.yellow(`Note: This worktree is locked${targetWorktree.lockReason ? `: ${targetWorktree.lockReason}` : ''}`));
-        }
-        if (targetWorktree.prunable) {
-            console.log(chalk.yellow(`Warning: This worktree is marked as prunable${targetWorktree.pruneReason ? `: ${targetWorktree.pruneReason}` : ''}`));
-        }
-
         // Open in the specified editor (or use configured default)
         const configuredEditor = getDefaultEditor();
         const editorCommand = options.editor || configuredEditor;
@@ -107,6 +90,23 @@ export async function openWorktreeHandler(
         if (shouldSkipEditor(editorCommand)) {
             process.stdout.write(targetPath + "\n");
         } else {
+            // Display worktree info
+            if (targetWorktree.branch) {
+                console.log(chalk.blue(`Opening worktree for branch "${targetWorktree.branch}"...`));
+            } else if (targetWorktree.detached) {
+                console.log(chalk.blue(`Opening detached worktree at ${targetWorktree.head.substring(0, 7)}...`));
+            } else {
+                console.log(chalk.blue(`Opening worktree at ${targetPath}...`));
+            }
+
+            // Show status indicators
+            if (targetWorktree.locked) {
+                console.log(chalk.yellow(`Note: This worktree is locked${targetWorktree.lockReason ? `: ${targetWorktree.lockReason}` : ''}`));
+            }
+            if (targetWorktree.prunable) {
+                console.log(chalk.yellow(`Warning: This worktree is marked as prunable${targetWorktree.pruneReason ? `: ${targetWorktree.pruneReason}` : ''}`));
+            }
+
             console.log(chalk.blue(`Opening ${targetPath} in ${editorCommand}...`));
 
             try {
