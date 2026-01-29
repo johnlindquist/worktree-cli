@@ -24,7 +24,7 @@ export async function openWorktreeHandler(
             });
 
             if (!selected || Array.isArray(selected)) {
-                console.log(chalk.yellow("No worktree selected."));
+                process.stderr.write(chalk.yellow("No worktree selected.") + "\n");
                 process.exit(0);
             }
 
