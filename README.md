@@ -111,11 +111,30 @@ wt open [pathOrBranch]
 
 **Interactive Selection**: Run `wt open` without arguments to see a fuzzy-searchable list of worktrees.
 
+Options:
+- `-e, --editor <editor>`: Editor to use for opening the worktree (overrides default editor)
+
+When the editor is set to `none` (via `wt config set editor none` or `-e none`), `wt open` behaves like `wt cd` — printing the worktree path to stdout instead of launching an editor.
+
 Example:
 ```bash
 wt open                    # Interactive selection
 wt open feature/login      # Open by branch name
 wt open ./path/to/worktree # Open by path
+```
+
+### CD into a worktree
+
+```bash
+wt cd [pathOrBranch]
+```
+
+Prints the worktree path to stdout for use with shell `cd`. All UI output goes to stderr so stdout stays clean.
+
+Example:
+```bash
+wt cd                     # Interactive selection, prints path
+wt cd feature/login       # Print path for branch
 ```
 
 ### List worktrees

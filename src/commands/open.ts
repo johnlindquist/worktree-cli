@@ -105,8 +105,7 @@ export async function openWorktreeHandler(
         const editorCommand = options.editor || configuredEditor;
 
         if (shouldSkipEditor(editorCommand)) {
-            console.log(chalk.gray(`Editor set to 'none', skipping editor open.`));
-            console.log(chalk.green(`Worktree path: ${targetPath}`));
+            process.stdout.write(targetPath + "\n");
         } else {
             console.log(chalk.blue(`Opening ${targetPath} in ${editorCommand}...`));
 
