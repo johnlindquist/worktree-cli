@@ -47,6 +47,9 @@ export async function cdWorktreeHandler(pathOrBranch: string = "") {
                             process.exit(1);
                         }
                     }
+                } else {
+                    process.stderr.write(chalk.red(`The path "${pathOrBranch}" is not a directory.`) + "\n");
+                    process.exit(1);
                 }
             } catch {
                 // Not a valid path, try as branch name
