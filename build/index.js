@@ -79,7 +79,7 @@ program
 program
     .command("cd")
     .argument("[pathOrBranch]", "Path to worktree or branch name")
-    .description("Print worktree path for shell cd. Usage: cd $(wt cd)")
+    .description("Opens a subshell in the selected worktree directory.")
     .action(cdWorktreeHandler);
 program
     .command("extract")

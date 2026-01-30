@@ -5,8 +5,8 @@ import type { WorktreeInfo } from '../src/utils/git.js';
  * Unit tests for the `wt cd` command handler.
  *
  * These mock all dependencies (git utils, TUI, fs, execa) to test
- * the handler's branching logic, stdout/stderr routing, and exit codes
- * in isolation.
+ * the handler's branching logic, subshell spawning, stderr routing,
+ * and exit codes in isolation.
  */
 
 const mockWorktrees: WorktreeInfo[] = [
@@ -44,7 +44,7 @@ const mockWorktrees: WorktreeInfo[] = [
 
 // --- Mocks ---
 
-const mockExeca = vi.fn(async () => ({ stdout: 'true' }));
+const mockExeca = vi.fn(async () => ({ stdout: 'true', exitCode: 0 }));
 vi.mock('execa', () => ({ execa: mockExeca }));
 
 const mockFindByBranch = vi.fn(async () => null as WorktreeInfo | null);
@@ -69,6 +69,7 @@ describe('cdWorktreeHandler', () => {
     let stdoutSpy: ReturnType<typeof vi.spyOn>;
     let stderrSpy: ReturnType<typeof vi.spyOn>;
     let exitSpy: ReturnType<typeof vi.spyOn>;
+    const originalShell = process.env.SHELL;
 
     beforeEach(() => {
         stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
@@ -77,8 +78,10 @@ describe('cdWorktreeHandler', () => {
             throw new Error('process.exit');
         }) as any);
 
+        process.env.SHELL = '/bin/zsh';
+
         // Reset all mocks to defaults
-        mockExeca.mockReset().mockResolvedValue({ stdout: 'true' } as any);
+        mockExeca.mockReset().mockResolvedValue({ stdout: 'true', exitCode: 0 } as any);
         mockFindByBranch.mockReset().mockResolvedValue(null);
         mockFindByPath.mockReset().mockResolvedValue(null);
         mockSelectWorktree.mockReset().mockResolvedValue(null);
@@ -89,11 +92,12 @@ describe('cdWorktreeHandler', () => {
         stdoutSpy.mockRestore();
         stderrSpy.mockRestore();
         exitSpy.mockRestore();
+        process.env.SHELL = originalShell;
     });
 
     // --- Branch name resolution ---
 
-    it('should write path to stdout when branch is found', async () => {
+    it('should spawn subshell in worktree dir when branch is found', async () => {
         const { cdWorktreeHandler } = await import('../src/commands/cd.js');
 
         // stat for input: not a path (throws)
@@ -104,7 +108,11 @@ describe('cdWorktreeHandler', () => {
 
         await cdWorktreeHandler('feature/login');
 
-        expect(stdoutSpy).toHaveBeenCalledWith('/fake/worktrees/feature-login\n');
+        expect(mockExeca).toHaveBeenCalledWith('/bin/zsh', [], {
+            cwd: '/fake/worktrees/feature-login',
+            stdio: 'inherit',
+            reject: false,
+        });
         expect(exitSpy).not.toHaveBeenCalled();
     });
 
@@ -157,7 +165,11 @@ describe('cdWorktreeHandler', () => {
 
         await cdWorktreeHandler('/fake/worktrees/feature-login');
 
-        expect(stdoutSpy).toHaveBeenCalledWith('/fake/worktrees/feature-login\n');
+        expect(mockExeca).toHaveBeenCalledWith('/bin/zsh', [], {
+            cwd: '/fake/worktrees/feature-login',
+            stdio: 'inherit',
+            reject: false,
+        });
     });
 
     it('should fail when path is a directory but not a git worktree', async () => {
@@ -188,7 +200,11 @@ describe('cdWorktreeHandler', () => {
 
         await cdWorktreeHandler('main');
 
-        expect(stdoutSpy).toHaveBeenCalledWith('/fake/repo\n');
+        expect(mockExeca).toHaveBeenCalledWith('/bin/zsh', [], {
+            cwd: '/fake/repo',
+            stdio: 'inherit',
+            reject: false,
+        });
     });
 
     // --- Target path deleted from disk ---
@@ -224,7 +240,11 @@ describe('cdWorktreeHandler', () => {
             message: 'Select a worktree to cd into',
             excludeMain: false,
         });
-        expect(stdoutSpy).toHaveBeenCalledWith('/fake/worktrees/feature-login\n');
+        expect(mockExeca).toHaveBeenCalledWith('/bin/zsh', [], {
+            cwd: '/fake/worktrees/feature-login',
+            stdio: 'inherit',
+            reject: false,
+        });
     });
 
     it('should exit 0 when user cancels interactive selection', async () => {
@@ -285,9 +305,9 @@ describe('cdWorktreeHandler', () => {
         expect(stderrOutput).toContain('Failed to resolve worktree');
     });
 
-    // --- Stdout is always clean ---
+    // --- Subshell uses correct shell ---
 
-    it('should never write ANSI escape codes to stdout', async () => {
+    it('should write entering message to stderr', async () => {
         const { cdWorktreeHandler } = await import('../src/commands/cd.js');
 
         mockStat.mockRejectedValueOnce(new Error('ENOENT'));
@@ -296,12 +316,12 @@ describe('cdWorktreeHandler', () => {
 
         await cdWorktreeHandler('main');
 
-        for (const call of stdoutSpy.mock.calls) {
-            expect(String(call[0]).includes('\x1b[')).toBe(false);
-        }
+        const stderrOutput = stderrSpy.mock.calls.map(c => c[0]).join('');
+        expect(stderrOutput).toContain('Entering');
+        expect(stderrOutput).toContain('/fake/repo');
     });
 
-    it('should write exactly the path plus newline to stdout', async () => {
+    it('should not write path to stdout', async () => {
         const { cdWorktreeHandler } = await import('../src/commands/cd.js');
 
         mockStat.mockRejectedValueOnce(new Error('ENOENT'));
@@ -310,8 +330,22 @@ describe('cdWorktreeHandler', () => {
 
         await cdWorktreeHandler('main');
 
-        expect(stdoutSpy).toHaveBeenCalledTimes(1);
-        expect(stdoutSpy).toHaveBeenCalledWith('/fake/repo\n');
+        expect(stdoutSpy).not.toHaveBeenCalled();
+    });
+
+    it('should propagate non-zero shell exit code', async () => {
+        const { cdWorktreeHandler } = await import('../src/commands/cd.js');
+
+        mockStat.mockRejectedValueOnce(new Error('ENOENT'));
+        mockFindByBranch.mockResolvedValueOnce(mockWorktrees[0]);
+        mockStat.mockResolvedValueOnce({} as any);
+        // Subshell exits with code 130
+        mockExeca
+            .mockResolvedValueOnce({ stdout: 'true' } as any) // git rev-parse
+            .mockResolvedValueOnce({ exitCode: 130 } as any); // shell
+
+        await expect(cdWorktreeHandler('main')).rejects.toThrow('process.exit');
+        expect(exitSpy).toHaveBeenCalledWith(130);
     });
 
     // --- Detached worktree ---
@@ -324,6 +358,10 @@ describe('cdWorktreeHandler', () => {
 
         await cdWorktreeHandler('');
 
-        expect(stdoutSpy).toHaveBeenCalledWith('/fake/worktrees/detached-wt\n');
+        expect(mockExeca).toHaveBeenCalledWith('/bin/zsh', [], {
+            cwd: '/fake/worktrees/detached-wt',
+            stdio: 'inherit',
+            reject: false,
+        });
     });
 });

@@ -75,10 +75,14 @@ export async function cdWorktreeHandler(pathOrBranch = "") {
         const shell = process.env.SHELL || "/bin/sh";
         process.stderr.write(chalk.green(`Entering ${targetPath}`) + "\n");
         process.stderr.write(chalk.dim(`(exit or ctrl+d to return)`) + "\n");
-        await execa(shell, [], {
+        const result = await execa(shell, [], {
             cwd: targetPath,
             stdio: "inherit",
+            reject: false,
         });
+        if (result.exitCode !== 0) {
+            process.exit(result.exitCode);
+        }
     }
     catch (error) {
         if (error instanceof Error) {

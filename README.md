@@ -114,7 +114,7 @@ wt open [pathOrBranch]
 Options:
 - `-e, --editor <editor>`: Editor to use for opening the worktree (overrides default editor)
 
-When the editor is set to `none` (via `wt config set editor none` or `-e none`), `wt open` behaves like `wt cd` — printing the worktree path to stdout instead of launching an editor.
+When the editor is set to `none` (via `wt config set editor none` or `-e none`), `wt open` prints the worktree path to stdout instead of launching an editor. Note that this differs from `wt cd`, which opens a subshell in the worktree directory.
 
 Example:
 ```bash
