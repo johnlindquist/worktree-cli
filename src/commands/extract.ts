@@ -175,7 +175,7 @@ export async function extractWorktreeHandler(
             }
         }
 
-        console.log(chalk.green(`\nWorktree extracted at ${resolvedPath}.`));
+        console.log(chalk.green(`\nWorktree extracted at ${resolvedPath} .`));
         if (options.install) {
             console.log(chalk.green(`Dependencies installed using ${options.install}.`));
         }

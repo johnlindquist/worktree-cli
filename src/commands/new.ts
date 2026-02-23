@@ -168,7 +168,7 @@ export async function newWorktreeHandler(
             }
         }
 
-        console.log(chalk.green(`Worktree ${directoryExists ? "opened" : "created"} at ${resolvedPath}.`));
+        console.log(chalk.green(`Worktree ${directoryExists ? "opened" : "created"} at ${resolvedPath} .`));
         if (!directoryExists && options.install) {
             console.log(chalk.green(`Dependencies installed using ${options.install}.`));
         }

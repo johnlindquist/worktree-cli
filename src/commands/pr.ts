@@ -405,11 +405,11 @@ export async function prWorktreeHandler(
                 await execa(editorCommand, [resolvedPath], { stdio: "ignore", detached: true });
             } catch (editorError) {
                 console.error(chalk.red(`Failed to open editor "${editorCommand}". Please ensure it's installed and in your PATH.`));
-                console.warn(chalk.yellow(`Worktree is ready at ${resolvedPath}. You can open it manually.`));
+                console.warn(chalk.yellow(`Worktree is ready at ${resolvedPath} . You can open it manually.`));
             }
         }
 
-        console.log(chalk.green(`Worktree for ${requestType} #${prNumber} (${prBranchName}) ${worktreeCreated ? "created" : "found"} at ${resolvedPath}.`));
+        console.log(chalk.green(`Worktree for ${requestType} #${prNumber} (${prBranchName}) ${worktreeCreated ? "created" : "found"} at ${resolvedPath} .`));
         if (worktreeCreated && options.install) {
             console.log(chalk.green(`Dependencies installed using ${options.install}.`));
         }
